@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLADE — Barbershop Moscow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+  <style>
+    /* ─── RESET & BASE ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --black:  #080808;
+      --black2: #111111;
+      --black3: #1a1a1a;
+      --gold:   #c4a46b;
+      --gold2:  #e8c98a;
+      --white:  #f5f0e8;
+      --gray:   #888880;
+      --border: rgba(255,255,255,0.06);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 9999;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* ─── SCROLL PROGRESS ─── */
+    #progress {
+      position: fixed; top: 0; left: 0; z-index: 1000;
+      height: 2px; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold2));
+      transition: width 0.1s linear;
+    }
+
+    /* ─── CUSTOM CURSOR ─── */
+    #cursor-outer {
+      position: fixed; z-index: 9998; pointer-events: none;
+      width: 40px; height: 40px;
+      border: 1px solid rgba(196,164,107,0.6);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, width 0.3s ease, height 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+    }
+    #cursor-inner {
+      position: fixed; z-index: 9998; pointer-events: none;
+      width: 5px; height: 5px;
+      background: var(--gold);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: transform 0.05s ease;
+    }
+    body:has(a:hover) #cursor-outer,
+    body:has(button:hover) #cursor-outer {
+      width: 60px; height: 60px;
+      background: rgba(196,164,107,0.08);
+      border-color: var(--gold);
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%;
+      height: 72px;
+      transition: background 0.4s, backdrop-filter 0.4s;
+    }
+    nav.scrolled {
+      background: rgba(8,8,8,0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem;
+      letter-spacing: 0.15em;
+      color: var(--white);
+      text-decoration: none;
+    }
+    .logo em { color: var(--gold); font-style: normal; }
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a {
+      font-size: 0.75rem; font-weight: 500;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--gray); text-decoration: none;
+      transition: color 0.2s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+      height: 1px; background: var(--gold);
+      transform: scaleX(0); transform-origin: right;
+      transition: transform 0.3s ease;
+    }
+    .nav-links a:hover { color: var(--white); }
+    .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+    .nav-book {
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em;
+      text-transform: uppercase; text-decoration: none;
+      color: var(--black); background: var(--gold);
+      padding: 0.65rem 1.6rem; border-radius: 2px;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-book:hover { background: var(--gold2); transform: translateY(-1px); }
+
+    /* ─── HERO ─── */
+    .hero {
+      height: 100vh; min-height: 700px;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 0 5% 6%;
+      position: relative; overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(160deg, #0a0a0a 0%, #080808 40%, #0e0b07 100%);
+    }
+    .hero-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 70% 70% at 75% 50%, rgba(196,164,107,0.07) 0%, transparent 70%);
+    }
+    .hero-lines {
+      position: absolute; top: 0; right: 10%;
+      width: 1px; height: 100%;
+      background: linear-gradient(to bottom, transparent, rgba(196,164,107,0.15), transparent);
+    }
+    .hero-lines::before {
+      content: ''; position: absolute; top: 0; left: 80px;
+      width: 1px; height: 100%;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.04), transparent);
+    }
+    .hero-content { position: relative; z-index: 1; }
+    .hero-eyebrow {
+      font-size: 0.72rem; font-weight: 500;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp 0.8s 0.3s forwards;
+    }
+    .hero-eyebrow::before {
+      content: ''; display: block;
+      width: 40px; height: 1px; background: var(--gold);
+    }
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(5rem, 16vw, 16rem);
+      line-height: 0.9;
+      letter-spacing: -0.01em;
+      color: var(--white);
+      opacity: 0; transform: translateY(60px);
+      animation: fadeUp 0.9s 0.5s forwards;
+    }
+    .hero-title .gold { color: var(--gold); }
+    .hero-bottom {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-top: 3rem;
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp 0.8s 0.9s forwards;
+    }
+    .hero-desc {
+      max-width: 340px;
+      font-size: 0.9rem; line-height: 1.8;
+      color: var(--gray); font-weight: 300;
+    }
+    .hero-cta {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
+    }
+    .hero-cta a {
+      font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--white); text-decoration: none;
+      display: flex; align-items: center; gap: 0.75rem;
+      transition: gap 0.3s;
+    }
+    .hero-cta a:hover { gap: 1.2rem; }
+    .hero-cta a::after { content: '↗'; color: var(--gold); font-size: 0.9rem; }
+    .hero-scroll {
+      position: absolute; bottom: 6%; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      opacity: 0; animation: fadeIn 1s 1.4s forwards;
+    }
+    .scroll-line {
+      width: 1px; height: 60px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.4; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.1); }
+    }
+    .scroll-text {
+      font-size: 0.62rem; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--gray);
+      writing-mode: vertical-rl;
+    }
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    /* ─── MARQUEE ─── */
+    .marquee-wrap {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      padding: 1.1rem 0;
+      background: var(--black2);
+    }
+    .marquee-track {
+      display: flex; gap: 3rem;
+      animation: marquee 20s linear infinite;
+      width: max-content;
+    }
+    .marquee-item {
+      display: flex; align-items: center; gap: 3rem;
+      white-space: nowrap;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem; letter-spacing: 0.15em;
+      color: var(--gray);
+    }
+    .marquee-item .dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--gold); flex-shrink: 0;
+    }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* ─── REVEAL ─── */
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-left {
+      opacity: 0; transform: translateX(-40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal-left.visible { opacity: 1; transform: translateX(0); }
+
+    /* ─── ABOUT ─── */
+    .about {
+      padding: 120px 5%;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8rem; align-items: center;
+    }
+    .about-left .s-label {
+      font-size: 0.7rem; font-weight: 600; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 2rem;
+    }
+    .about-left h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 5vw, 4.5rem);
+      line-height: 1; letter-spacing: 0.03em;
+      margin-bottom: 2rem;
+    }
+    .about-left h2 em {
+      font-family: 'Playfair Display', serif;
+      font-style: italic; color: var(--gold);
+      font-size: 0.7em;
+    }
+    .about-left p {
+      font-size: 0.9rem; line-height: 1.9;
+      color: var(--gray); font-weight: 300;
+      max-width: 400px;
+    }
+    .about-right {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1.5px;
+    }
+    .stat-box {
+      background: var(--black2);
+      padding: 2.5rem 2rem;
+      display: flex; flex-direction: column; gap: 0.5rem;
+    }
+    .stat-box:nth-child(2) { background: var(--gold); }
+    .stat-box:nth-child(2) .stat-num,
+    .stat-box:nth-child(2) .stat-label { color: var(--black); }
+    .stat-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3.5rem; line-height: 1;
+      color: var(--white);
+    }
+    .stat-label {
+      font-size: 0.75rem; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--gray);
+    }
+
+    /* ─── SERVICES ─── */
+    .services { padding: 120px 5%; background: var(--black2); }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-bottom: 4rem;
+    }
+    .section-header h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 5vw, 5rem);
+      letter-spacing: 0.03em; line-height: 1;
+    }
+    .section-header p {
+      font-size: 0.85rem; color: var(--gray);
+      max-width: 280px; text-align: right; line-height: 1.7;
+    }
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5px;
+    }
+    .svc-card {
+      background: var(--black3);
+      padding: 2.5rem 2rem;
+      position: relative; overflow: hidden;
+      cursor: none;
+      transition: background 0.3s;
+    }
+    .svc-card::before {
+      content: ''; position: absolute;
+      bottom: 0; left: 0; right: 0; height: 2px;
+      background: var(--gold);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .svc-card:hover { background: #1e1e1e; }
+    .svc-card:hover::before { transform: scaleX(1); }
+    .svc-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 0.85rem; letter-spacing: 0.2em;
+      color: rgba(196,164,107,0.3); margin-bottom: 2rem;
+    }
+    .svc-card h3 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem; letter-spacing: 0.05em;
+      margin-bottom: 1rem; line-height: 1;
+    }
+    .svc-card p {
+      font-size: 0.85rem; color: var(--gray);
+      line-height: 1.8; margin-bottom: 2rem;
+    }
+    .svc-price {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .svc-price span:first-child {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem; color: var(--gold);
+    }
+    .svc-price span:last-child {
+      font-size: 0.7rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--gray);
+    }
+
+    /* ─── MASTERS ─── */
+    .masters { padding: 120px 5%; }
+    .masters-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 2rem; margin-top: 4rem;
+    }
+    .master-card {
+      position: relative;
+      transition: transform 0.4s ease;
+    }
+    .master-photo {
+      height: 360px;
+      background: var(--black3);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 5rem;
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s;
+    }
+    .master-card:hover .master-photo { border-color: rgba(196,164,107,0.3); }
+    .master-photo::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(8,8,8,0.8), transparent 50%);
+    }
+    .master-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 1.5rem;
+      z-index: 1;
+    }
+    .master-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem; letter-spacing: 0.05em;
+    }
+    .master-role {
+      font-size: 0.72rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--gold);
+      margin-top: 0.2rem;
+    }
+    .master-exp {
+      margin-top: 0.4rem;
+      font-size: 0.75rem; color: var(--gray);
+    }
+
+    /* ─── STRIP ─── */
+    .strip {
+      background: var(--gold);
+      padding: 5rem 5%;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 2rem;
+    }
+    .strip h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2rem, 4vw, 4rem);
+      color: var(--black);
+      letter-spacing: 0.03em; line-height: 1.1;
+      max-width: 500px;
+    }
+    .strip a {
+      flex-shrink: 0;
+      background: var(--black);
+      color: var(--gold);
+      font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      text-decoration: none;
+      padding: 1.1rem 2.5rem;
+      border-radius: 2px;
+      transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .strip a:hover { background: #1a1a1a; }
+
+    /* ─── BOOKING ─── */
+    .booking {
+      padding: 120px 5%;
+      background: var(--black2);
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8rem; align-items: start;
+    }
+    .booking-left .s-label {
+      font-size: 0.7rem; font-weight: 600; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 1.5rem;
+    }
+    .booking-left h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 4vw, 4rem);
+      line-height: 1; letter-spacing: 0.03em; margin-bottom: 2rem;
+    }
+    .booking-info { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 3rem; }
+    .b-row { display: flex; gap: 1.25rem; align-items: flex-start; }
+    .b-icon {
+      width: 36px; height: 36px; min-width: 36px;
+      border: 1px solid var(--border); border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+    }
+    .b-label { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray); margin-bottom: 0.2rem; }
+    .b-val { font-size: 0.95rem; font-weight: 500; }
+
+    /* FORM */
+    .form { display: flex; flex-direction: column; gap: 1px; }
+    .form input, .form select, .form textarea {
+      background: var(--black3);
+      border: none; border-bottom: 1px solid var(--border);
+      padding: 1.1rem 0;
+      color: var(--white);
+      font-size: 0.95rem; font-family: 'Inter', sans-serif;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.3s;
+    }
+    .form input::placeholder, .form textarea::placeholder { color: rgba(255,255,255,0.2); }
+    .form input:focus, .form select:focus, .form textarea:focus { border-color: var(--gold); }
+    .form select { background: var(--black3); cursor: none; }
+    .form select option { background: #1a1a1a; }
+    .form textarea { resize: none; height: 100px; margin-top: 1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+    .form-submit {
+      margin-top: 2.5rem;
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      padding: 1.1rem 2.5rem;
+      cursor: none;
+      transition: background 0.3s, color 0.3s;
+      align-self: flex-start;
+    }
+    .form-submit:hover { background: var(--gold); color: var(--black); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 3rem 5%;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 2rem; flex-wrap: wrap;
+    }
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem; letter-spacing: 0.15em;
+      color: var(--white); text-decoration: none;
+    }
+    .footer-logo em { color: var(--gold); font-style: normal; }
+    footer p { font-size: 0.78rem; color: var(--gray); }
+    .footer-links { display: flex; gap: 2rem; }
+    .footer-links a {
+      font-size: 0.72rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--gray);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--white); }
+
+    /* ─── MOBILE ─── */
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .about { grid-template-columns: 1fr; gap: 3rem; }
+      .about-right { grid-template-columns: 1fr 1fr; }
+      .services-grid { grid-template-columns: 1fr; }
+      .masters-grid { grid-template-columns: 1fr; }
+      .booking { grid-template-columns: 1fr; gap: 3rem; }
+      .strip { flex-direction: column; text-align: center; }
+      .section-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .section-header p { text-align: left; }
+      #cursor-outer, #cursor-inner { display: none; }
+      body { cursor: auto; }
+      a, button { cursor: pointer; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor-outer"></div>
+<div id="cursor-inner"></div>
+
+<!-- PROGRESS -->
+<div id="progress"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="logo">BL<em>A</em>DE</a>
+  <ul class="nav-links">
+    <li><a href="#services">Услуги</a></li>
+    <li><a href="#masters">Мастера</a></li>
+    <li><a href="#booking">Запись</a></li>
+  </ul>
+  <a href="#booking" class="nav-book">Записаться</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Barbershop &amp; Grooming · Москва</div>
+    <h1 class="hero-title">BL<span class="gold">A</span>DE</h1>
+    <div class="hero-bottom">
+      <p class="hero-desc">Мужской стиль — это не случайность. Это точность, опыт и правильный мастер. Мы работаем только с теми, кто понимает разницу.</p>
+      <div class="hero-cta">
+        <a href="#booking">Записаться на стрижку</a>
+        <a href="#services">Смотреть услуги</a>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span class="scroll-text">Scroll</span>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track" id="marquee">
+    <div class="marquee-item"><span>Стрижка</span><span class="dot"></span><span>Оформление бороды</span><span class="dot"></span><span>Королевское бритьё</span><span class="dot"></span><span>Укладка</span><span class="dot"></span><span>Камуфляж седины</span><span class="dot"></span><span>Горячее полотенце</span><span class="dot"></span><span>Мужской уход</span><span class="dot"></span></div>
+    <div class="marquee-item"><span>Стрижка</span><span class="dot"></span><span>Оформление бороды</span><span class="dot"></span><span>Королевское бритьё</span><span class="dot"></span><span>Укладка</span><span class="dot"></span><span>Камуфляж седины</span><span class="dot"></span><span>Горячее полотенце</span><span class="dot"></span><span>Мужской уход</span><span class="dot"></span></div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section class="about">
+  <div class="about-left reveal-left">
+    <div class="s-label">О нас</div>
+    <h2>Точность —<br>наш <em>стандарт</em></h2>
+    <p>BLADE открылся в 2012 году с одной идеей: мужская стрижка должна быть событием, а не рутиной. Мы не гонимся за потоком — каждый клиент получает полное внимание мастера. Записи за неделю вперёд говорят сами за себя.</p>
+  </div>
+  <div class="about-right reveal">
+    <div class="stat-box">
+      <div class="stat-num" data-count="12">0</div>
+      <div class="stat-label">Лет в деле</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" data-count="6800">0</div>
+      <div class="stat-label">Клиентов в год</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" data-count="7">0</div>
+      <div class="stat-label">Мастеров</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" data-count="98">0</div>
+      <div class="stat-label">% повторных визитов</div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="services" id="services">
+  <div class="section-header reveal">
+    <h2>УСЛУГИ</h2>
+    <p>Каждая услуга — отдельный ритуал. Никаких компромиссов с качеством.</p>
+  </div>
+  <div class="services-grid">
+    <div class="svc-card reveal">
+      <div class="svc-num">— 01</div>
+      <h3>Классическая стрижка</h3>
+      <p>Консультация по форме лица, подбор стиля, стрижка ножницами или машинкой, укладка премиум-средствами.</p>
+      <div class="svc-price"><span>от 1 800 ₽</span><span>45–60 мин</span></div>
+    </div>
+    <div class="svc-card reveal" style="transition-delay:0.1s">
+      <div class="svc-num">— 02</div>
+      <h3>Борода</h3>
+      <p>Моделирование и оформление бороды опасной или прямой бритвой. Горячее полотенце, масло для бороды.</p>
+      <div class="svc-price"><span>от 1 200 ₽</span><span>30 мин</span></div>
+    </div>
+    <div class="svc-card reveal" style="transition-delay:0.2s">
+      <div class="svc-num">— 03</div>
+      <h3>Комплекс</h3>
+      <p>Стрижка + борода. Горячее полотенце, массаж головы, нанесение укладочных средств в подарок.</p>
+      <div class="svc-price"><span>от 2 600 ₽</span><span>90 мин</span></div>
+    </div>
+    <div class="svc-card reveal" style="transition-delay:0.1s">
+      <div class="svc-num">— 04</div>
+      <h3>Королевское бритьё</h3>
+      <p>Бритьё опасной бритвой по классической технике. Горячее/холодное полотенце, тоник, послебритвенный уход.</p>
+      <div class="svc-price"><span>от 2 000 ₽</span><span>50 мин</span></div>
+    </div>
+    <div class="svc-card reveal" style="transition-delay:0.2s">
+      <div class="svc-num">— 05</div>
+      <h3>Камуфляж седины</h3>
+      <p>Мягкое тонирование для натурального результата. Подбор оттенка под натуральный цвет волос.</p>
+      <div class="svc-price"><span>от 2 500 ₽</span><span>60 мин</span></div>
+    </div>
+    <div class="svc-card reveal" style="transition-delay:0.3s">
+      <div class="svc-num">— 06</div>
+      <h3>Детская стрижка</h3>
+      <p>Стрижки для мальчиков до 12 лет. Мастера умеют работать с самыми непоседливыми клиентами.</p>
+      <div class="svc-price"><span>от 900 ₽</span><span>30 мин</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- MASTERS -->
+<section class="masters" id="masters">
+  <div class="section-header reveal">
+    <h2>МАСТЕРА</h2>
+    <p>Каждый из нашей команды прошёл обучение в Лондоне или Барселоне.</p>
+  </div>
+  <div class="masters-grid">
+    <div class="master-card reveal">
+      <div class="master-photo">✂️
+        <div class="master-overlay">
+          <div class="master-name">Артём Волков</div>
+          <div class="master-role">Основатель · Senior Barber</div>
+          <div class="master-exp">12 лет опыта · Лондонская школа Toni&Guy</div>
+        </div>
+      </div>
+    </div>
+    <div class="master-card reveal" style="transition-delay:0.15s">
+      <div class="master-photo">💈
+        <div class="master-overlay">
+          <div class="master-name">Денис Крылов</div>
+          <div class="master-role">Барбер · Специалист по бороде</div>
+          <div class="master-exp">8 лет опыта · Чемпион Moscow Barberfest 2022</div>
+        </div>
+      </div>
+    </div>
+    <div class="master-card reveal" style="transition-delay:0.3s">
+      <div class="master-photo">🪒
+        <div class="master-overlay">
+          <div class="master-name">Макс Лебедев</div>
+          <div class="master-role">Барбер · Классическое бритьё</div>
+          <div class="master-exp">6 лет опыта · Стажировка в Барселоне</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STRIP CTA -->
+<div class="strip reveal">
+  <h2>Первый визит — скидка 20% на любую услугу</h2>
+  <a href="#booking">Записаться сейчас</a>
+</div>
+
+<!-- BOOKING -->
+<section class="booking" id="booking">
+  <div class="booking-left reveal-left">
+    <div class="s-label">Онлайн-запись</div>
+    <h2>Запишись<br>к мастеру</h2>
+    <div class="booking-info">
+      <div class="b-row">
+        <div class="b-icon">📍</div>
+        <div>
+          <div class="b-label">Адрес</div>
+          <div class="b-val">Москва, ул. Покровка, 12</div>
+        </div>
+      </div>
+      <div class="b-row">
+        <div class="b-icon">🕐</div>
+        <div>
+          <div class="b-label">Режим работы</div>
+          <div class="b-val">Пн–Вс, 10:00–22:00</div>
+        </div>
+      </div>
+      <div class="b-row">
+        <div class="b-icon">📞</div>
+        <div>
+          <div class="b-label">Телефон</div>
+          <div class="b-val">+7 (495) 000-00-00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <form class="form reveal" onsubmit="return false;">
+    <div class="form-row">
+      <input type="text" placeholder="Имя" />
+      <input type="tel" placeholder="Телефон" />
+    </div>
+    <select>
+      <option value="" disabled selected>Выберите мастера</option>
+      <option>Артём Волков</option>
+      <option>Денис Крылов</option>
+      <option>Макс Лебедев</option>
+      <option>Любой свободный</option>
+    </select>
+    <select>
+      <option value="" disabled selected>Услуга</option>
+      <option>Классическая стрижка</option>
+      <option>Борода</option>
+      <option>Комплекс стрижка + борода</option>
+      <option>Королевское бритьё</option>
+      <option>Камуфляж седины</option>
+      <option>Детская стрижка</option>
+    </select>
+    <input type="text" placeholder="Удобная дата и время" />
+    <textarea placeholder="Пожелания (необязательно)"></textarea>
+    <button type="submit" class="form-submit">Отправить заявку →</button>
+  </form>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="footer-logo">BL<em>A</em>DE</a>
+  <p>© 2024 Barbershop BLADE · Москва, ул. Покровка, 12</p>
+  <div class="footer-links">
+    <a href="#">Instagram</a>
+    <a href="#">Telegram</a>
+    <a href="#">ВКонтакте</a>
+  </div>
+</footer>
+
+<script>
+  // ─── CURSOR ───
+  const outer = document.getElementById('cursor-outer');
+  const inner = document.getElementById('cursor-inner');
+  let mouseX = 0, mouseY = 0, outerX = 0, outerY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    inner.style.left = mouseX + 'px';
+    inner.style.top = mouseY + 'px';
+  });
+
+  function animateCursor() {
+    outerX += (mouseX - outerX) * 0.12;
+    outerY += (mouseY - outerY) * 0.12;
+    outer.style.left = outerX + 'px';
+    outer.style.top = outerY + 'px';
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+
+  // ─── SCROLL PROGRESS ───
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+    progress.style.width = pct + '%';
+  });
+
+  // ─── NAV SCROLL ───
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // ─── REVEAL ON SCROLL ───
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.reveal, .reveal-left').forEach(el => observer.observe(el));
+
+  // ─── COUNT UP ───
+  const countObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      const target = +el.dataset.count;
+      const duration = 1800;
+      const step = 16;
+      const increment = target / (duration / step);
+      let current = 0;
+      const timer = setInterval(() => {
+        current = Math.min(current + increment, target);
+        el.textContent = target >= 1000
+          ? Math.floor(current).toLocaleString('ru')
+          : Math.floor(current);
+        if (current >= target) clearInterval(timer);
+      }, step);
+      countObserver.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+
+  // ─── 3D TILT ON SERVICE CARDS ───
+  document.querySelectorAll('.svc-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = `perspective(600px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateZ(4px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
+</script>
+</body>
+</html>
